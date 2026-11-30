@@ -99,11 +99,26 @@
     if(!response||!response.ok){lookupMessage('Não foi possível consultar agora. Tente novamente.');return;}
     if(!response.appointments.length){lookupMessage('Nenhum próximo agendamento encontrado neste navegador.');return;}
     lookupResult.replaceChildren();
+    function el(tag,cls,value){var node=document.createElement(tag);if(cls)node.className=cls;if(value!=null)node.textContent=value;return node;}
+    var greeting=el('div','lookup-greeting');
+    greeting.append(el('strong','',response.firstName?'Olá, '+response.firstName+'!':'Olá!'),el('p','','Que bom ter você por aqui. Confira os detalhes do seu atendimento. Estamos esperando por você com carinho!'));
+    lookupResult.append(greeting);
+    var money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+    function detail(card,label,value){var row=el('div','lookup-detail');row.append(el('div','lookup-detail-label',label),el('div','lookup-detail-value',value));card.append(row);}
     response.appointments.forEach(function(a){
-      var card=document.createElement('div'),date=document.createElement('strong'),time=document.createElement('span');
-      card.className='lookup-item';date.textContent='Data: '+a.date.split('-').reverse().join('/');
-      time.textContent=a.time.replace(':','h');card.append(date,time);lookupResult.append(card);
+      var card=el('div','lookup-item');
+      var badge=el('div','lookup-status',a.status==='confirmado'?'✓ Atendimento confirmado':'✧ Atendimento agendado');
+      var date=el('strong','lookup-date',a.date.split('-').reverse().join('/'));
+      var time=el('span','lookup-time',a.time.replace(':','h'));
+      card.append(badge,date,time);
+      detail(card,'Serviço',a.service);
+      if(a.addons.length)detail(card,'Complementos',a.addons.map(function(x){return x.name+(x.qty>1?' × '+x.qty:'');}).join(' · '));
+      if(a.minutes!==null){var h=Math.floor(a.minutes/60),m=a.minutes%60;detail(card,'Duração prevista',[h?h+'h':'',m?m+'min':''].filter(Boolean).join(' '));}
+      var cost=el('div','lookup-total');
+      cost.append(el('div','','Valor previsto'),el('strong','',a.total===null?'A confirmar':money.format(a.total)));
+      card.append(cost);lookupResult.append(card);
     });
+    lookupResult.append(el('p','lookup-farewell','Até breve! ✨ Pérola Leite Studio'));
     lookupResult.hidden=false;
   });
   restart.addEventListener('click',function(){
