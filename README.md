@@ -85,3 +85,5 @@ Validar os fluxos no celular e no computador, revisar o acabamento visual, integ
 
 ### Consulta pública de agendamento (demonstração)
 Na página de cadastro, a cliente pode abrir o modal **Consultar meu agendamento** e informar um CPF fictício cadastrado no mesmo navegador/perfil. A consulta retorna saudação com o primeiro nome e os detalhes dos atendimentos futuros agendados ou confirmados vinculados ao cadastro: data, horário, serviço, complementos, duração e valor previsto quando disponíveis, sem exibir a agenda geral, horários livres ou permitir alterações. Não há proteção real de dados no armazenamento local; não use dados reais. Para produção, implementar consulta restrita no backend Firebase e verificação de identidade antes de disponibilizar o recurso entre aparelhos.
+
+Quando houver apenas um agendamento, os detalhes ficam visíveis. Com dois ou mais, os cards começam recolhidos (data, hora, serviço, valor e status); tocar no card exibe detalhes e recolhe o anterior.

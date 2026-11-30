@@ -115,6 +115,14 @@ vm.runInContext(fs.readFileSync(path.join(project,'cadastro-storage.js'),'utf8')
 const publicRegistration=ctx.window.PLSRegistration;
 assert.match(publicHTML,/id="appointmentLookup"/,'modal de consulta pública');
 assert.match(publicJS,/PLSRegistration\.consult\(lookupCpf\.value\)/,'consulta apenas pelo CPF');
+assert.match(publicJS,/multiple=response\.appointments\.length>1/,'cards compactos somente com mais de um atendimento');
+assert.match(publicJS,/panel\.hidden=true/,'múltiplos atendimentos iniciam recolhidos');
+assert.match(publicJS,/item\.panel\.hidden=!open/,'somente o card selecionado fica expandido');
+assert.match(publicJS,/var open=i===index/,'expansão exclusiva');
+assert.match(publicJS,/aria-expanded/,'estado acessível da expansão');
+assert.match(publicJS,/button\.getAttribute\('aria-expanded'\)==='true'\?-1:i/,'toque novamente recolhe o card');
+assert.match(publicJS,/detail\(panel,'Serviço',a\.service\)/,'atendimento único exibe o serviço completo');
+assert.match(publicCSS,/\.lookup-details\[hidden\]/,'detalhes recolhidos não ocupam espaço');
 const lookupBackup=ctx.localStorage.getItem(publicRegistration.adminKey);
 ctx.localStorage.setItem(publicRegistration.adminKey,JSON.stringify({clients:[{id:'lookupA',name:'Mariana Teste',cpf:'11144477735'},{id:'lookupB',cpf:'52998224725'}],appointments:[{clientId:'lookupA',date:'2099-02-01',time:'14:30',status:'agendado',serviceName:'Blindagem',basePrice:80,priceOverride:90,serviceMinutes:60,addons:[{name:'Reparo',price:10,qty:2,minutes:5},{name:'Especial',price:20,qty:4,specialTotal:30,minutes:5}],discount:5,privateNote:'não divulgar'},{clientId:'lookupA',date:'2099-01-01',time:'09:00',status:'confirmado'},{clientId:'lookupA',date:'2099-01-01',time:'10:00',status:'cancelado'},{clientId:'lookupA',date:'2099-01-01',time:'11:00',status:'concluido'},{clientId:'lookupB',date:'2099-01-01',time:'12:00',status:'agendado'},{clientId:'lookupA',date:'2000-01-01',time:'09:00',status:'agendado'}]}));
 const lookupBefore=ctx.localStorage.getItem(publicRegistration.adminKey);

@@ -100,23 +100,67 @@
     if(!response.appointments.length){lookupMessage('Nenhum próximo agendamento encontrado neste navegador.');return;}
     lookupResult.replaceChildren();
     function el(tag,cls,value){var node=document.createElement(tag);if(cls)node.className=cls;if(value!=null)node.textContent=value;return node;}
+    var multiple=response.appointments.length>1;
     var greeting=el('div','lookup-greeting');
-    greeting.append(el('strong','',response.firstName?'Olá, '+response.firstName+'!':'Olá!'),el('p','','Que bom ter você por aqui. Confira os detalhes do seu atendimento. Estamos esperando por você com carinho!'));
+    greeting.append(el('strong','',response.firstName?'Olá, '+response.firstName+'!':'Olá!'),el('p','',multiple?'Que bom ter você por aqui! Confira seus próximos atendimentos. Estamos esperando por você com carinho!':'Que bom ter você por aqui. Confira os detalhes do seu atendimento. Estamos esperando por você com carinho!'));
     lookupResult.append(greeting);
     var money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
     function detail(card,label,value){var row=el('div','lookup-detail');row.append(el('div','lookup-detail-label',label),el('div','lookup-detail-value',value));card.append(row);}
-    response.appointments.forEach(function(a){
-      var card=el('div','lookup-item');
+    var accordion=[];
+    if(multiple){
+      var heading=el('div','lookup-list-heading');
+      heading.append(el('strong','','Seus próximos atendimentos'),el('small','',response.appointments.length+' agendamentos'));
+      lookupResult.append(heading);
+    }
+    function setExpanded(index){
+      accordion.forEach(function(item,i){
+        var open=i===index;
+        item.button.setAttribute('aria-expanded',String(open));
+        item.panel.hidden=!open;
+        item.card.classList.toggle('is-expanded',open);
+        item.hint.textContent=open?'Ocultar detalhes':'Ver detalhes';
+      });
+    }
+    response.appointments.forEach(function(a,i){
+      var card=el('div','lookup-item'+(multiple?' lookup-compact':''));
       var badge=el('div','lookup-status',a.status==='confirmado'?'✓ Atendimento confirmado':'✧ Atendimento agendado');
       var date=el('strong','lookup-date',a.date.split('-').reverse().join('/'));
       var time=el('span','lookup-time',a.time.replace(':','h'));
-      card.append(badge,date,time);
-      detail(card,'Serviço',a.service);
-      if(a.addons.length)detail(card,'Complementos',a.addons.map(function(x){return x.name+(x.qty>1?' × '+x.qty:'');}).join(' · '));
-      if(a.minutes!==null){var h=Math.floor(a.minutes/60),m=a.minutes%60;detail(card,'Duração prevista',[h?h+'h':'',m?m+'min':''].filter(Boolean).join(' '));}
+      var price=a.total===null?'A confirmar':money.format(a.total);
+      var panel=el('div','lookup-details');
+      if(multiple){
+        var button=el('button','lookup-summary');
+        button.type='button';
+        button.id='lookup-summary-'+i;
+        button.setAttribute('aria-controls','lookup-details-'+i);
+        button.setAttribute('aria-expanded','false');
+        var top=el('div','lookup-summary-top');
+        var dateTime=el('div','lookup-summary-datetime');
+        dateTime.append(date,time);
+        var chevron=el('div','lookup-chevron');
+        chevron.setAttribute('aria-hidden','true');
+        top.append(dateTime,chevron);
+        var bottom=el('div','lookup-summary-bottom');
+        bottom.append(el('div','lookup-summary-service',a.service),el('div','lookup-summary-price',price));
+        var hint=el('div','lookup-summary-hint','Ver detalhes');
+        button.append(badge,top,bottom,hint);
+        panel.id='lookup-details-'+i;
+        panel.setAttribute('aria-labelledby',button.id);
+        panel.hidden=true;
+        accordion.push({button:button,panel:panel,card:card,hint:hint});
+        button.addEventListener('click',function(){
+          setExpanded(button.getAttribute('aria-expanded')==='true'?-1:i);
+        });
+        card.append(button,panel);
+      }else{
+        card.append(badge,date,time,panel);
+        detail(panel,'Serviço',a.service);
+      }
+      if(a.addons.length)detail(panel,'Complementos',a.addons.map(function(x){return x.name+(x.qty>1?' × '+x.qty:'');}).join(' · '));
+      if(a.minutes!==null){var h=Math.floor(a.minutes/60),m=a.minutes%60;detail(panel,'Duração prevista',[h?h+'h':'',m?m+'min':''].filter(Boolean).join(' '));}
       var cost=el('div','lookup-total');
-      cost.append(el('div','','Valor previsto'),el('strong','',a.total===null?'A confirmar':money.format(a.total)));
-      card.append(cost);lookupResult.append(card);
+      cost.append(el('div','','Valor previsto'),el('strong','',price));
+      panel.append(cost);lookupResult.append(card);
     });
     lookupResult.append(el('p','lookup-farewell','Até breve! ✨ Pérola Leite Studio'));
     lookupResult.hidden=false;
