@@ -43,7 +43,10 @@
       <div class="intro">
         <span class="eyebrow">CADASTRO DE CLIENTE</span>
         <h1 id="form-title">Bem-vinda ao Pérola Leite Studio</h1>
-        <p>Preencha seus dados para facilitar os próximos atendimentos. Este espaço é exclusivo para cadastro, sem agendamento de horários.</p>
+        <p>Preencha seus dados para facilitar os próximos atendimentos. Você também pode consultar o horário do seu atendimento já marcado, sem realizar novos agendamentos.</p>
+      </div>
+      <div class="lookup-entry">
+        <button type="button" class="lookup-trigger" id="openAppointmentLookup"><span class="lookup-symbol" aria-hidden="true">✧</span><span><strong>Consultar meu agendamento</strong><small>Confira a data e o horário do seu atendimento.</small></span><span aria-hidden="true">→</span></button>
       </div>
       <aside class="demo-warning" role="status"><strong>Cadastro de teste no mesmo navegador</strong> Ao concluir, seus dados fictícios serão salvos localmente e aparecerão no painel ADM aberto neste mesmo navegador e perfil. Outros celulares e navegadores não recebem o cadastro. Não utilize dados reais antes da integração segura.</aside>
       <form id="publicRegistration" class="form-grid" novalidate>
@@ -77,5 +80,16 @@
     </section>
     <footer class="public-footer">Pérola Leite Studio <span aria-hidden="true">✧</span> Feito com delicadeza.</footer>
   </main>
+  <dialog id="appointmentLookup" class="lookup-dialog" aria-labelledby="lookupTitle">
+    <div class="lookup-head"><span class="eyebrow">SEU ATENDIMENTO</span><button type="button" class="lookup-close" id="closeAppointmentLookup" aria-label="Fechar consulta">×</button></div>
+    <h2 id="lookupTitle">Consulte seu agendamento</h2>
+    <p>Informe seu CPF para conferir a data e o horário dos seus próximos atendimentos.</p>
+    <form id="appointmentLookupForm" novalidate>
+      <div class="field"><label for="lookupCpf">CPF</label><input id="lookupCpf" type="text" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00" required></div>
+      <button type="submit" class="submit-btn">Consultar agendamento</button>
+      <div id="lookupResult" class="lookup-result" role="status" aria-live="polite" hidden></div>
+    </form>
+    <p class="lookup-note">Versão de teste: consulte apenas dados fictícios cadastrados neste mesmo navegador.</p>
+  </dialog>
 </body>
 </html>

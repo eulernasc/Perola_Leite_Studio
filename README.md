@@ -36,7 +36,7 @@ Os seletores de mês e dia usam o calendário personalizado do estúdio; seleç�
 ## Cadastro para clientes — página separada em demonstração
 
 - **URL pública:** `https://eulernasc.github.io/Perola_Leite_Studio/cadastro.html`
-- Página independente, sem menu administrativo, sem agendamentos, sem links para o painel, com campos de nome, CPF, telefone, rua, número, bairro, cidade, UF e complemento.
+- Página independente, sem menu administrativo, sem criação, edição ou cancelamento de agendamentos, sem links para o painel, com campos de nome, CPF, telefone, rua, número, bairro, cidade, UF e complemento.
 - A interface valida CPF e telefone e permite testar o preenchimento com dados fictícios.
 - **Agora salva os cadastros fictícios em uma fila local** (`localStorage`) e o painel ADM importa essa fila quando aberto, atualizado ou quando a página pública registra em outra aba. O cadastro aparece em **Clientes** no mesmo navegador e perfil, sem Firebase.
 - **Desativar cliente:** impede novos agendamentos sem remover cadastro ou histórico; é reversível pelo botão **Ativar**.
@@ -82,3 +82,6 @@ A exportação PDF usa o recurso nativo de impressão do navegador (escolha “S
 ## Próximos passos
 
 Validar os fluxos no celular e no computador, revisar o acabamento visual, integrar a logo original na cor dourada, definir a persistência segura e só depois levar a versão estável para a `main`.
+
+### Consulta pública de agendamento (demonstração)
+Na página de cadastro, a cliente pode abrir o modal **Consultar meu agendamento** e informar um CPF fictício cadastrado no mesmo navegador/perfil. A consulta retorna apenas data e horário dos atendimentos futuros agendados ou confirmados vinculados ao cadastro, sem exibir a agenda geral, horários livres ou permitir alterações. Não há proteção real de dados no armazenamento local; não use dados reais. Para produção, implementar consulta restrita no backend Firebase e verificação de identidade antes de disponibilizar o recurso entre aparelhos.

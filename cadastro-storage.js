@@ -45,5 +45,24 @@
       return {ok:false,error:'Não foi possível salvar neste navegador. Verifique espaço disponível e permissões de armazenamento.'};
     }
   }
-  window.PLSRegistration = {inboxKey:INBOX,adminKey:ADMIN,register:register};
+  // Consulta de demonstração: somente leitura, no mesmo navegador, com dados fictícios.
+  function lookupAppointments(db,cpf,now){
+  var digits=function(s){return String(s||'').replace(/\D/g,'');};
+  var key=digits(cpf);
+  if(key.length!==11||!db||!Array.isArray(db.clients)||!Array.isArray(db.appointments))return [];
+  var ids=db.clients.filter(function(c){return c&&digits(c.cpf)===key&&c.id!=null;}).map(function(c){return c.id;});
+  if(ids.length!==1)return [];
+  var two=function(n){return String(n).padStart(2,'0');};
+  var cutoff=now.getFullYear()+'-'+two(now.getMonth()+1)+'-'+two(now.getDate())+'T'+two(now.getHours())+':'+two(now.getMinutes());
+  return db.appointments.filter(function(a){
+    return a&&a.clientId===ids[0]&&['agendado','confirmado'].indexOf(a.status)>=0&&/^\d{4}-\d{2}-\d{2}$/.test(a.date)&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(a.time)&&a.date+'T'+a.time>=cutoff;
+  }).map(function(a){return {date:a.date,time:a.time};}).sort(function(a,b){return (a.date+a.time).localeCompare(b.date+b.time);});
+}
+  function consult(cpf){
+    try{
+      var db=parse(localStorage.getItem(ADMIN),{});
+      return {ok:true,appointments:lookupAppointments(db,cpf,new Date())};
+    }catch(e){return {ok:false,appointments:[]};}
+  }
+  window.PLSRegistration = {inboxKey:INBOX,adminKey:ADMIN,register:register,consult:consult};
 })();

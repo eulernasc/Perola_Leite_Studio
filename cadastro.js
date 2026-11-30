@@ -73,6 +73,39 @@
     success.hidden=false;
     success.scrollIntoView({block:'start',behavior:'smooth'});
   });
+  var lookup=document.getElementById('appointmentLookup');
+  var lookupOpen=document.getElementById('openAppointmentLookup');
+  var lookupClose=document.getElementById('closeAppointmentLookup');
+  var lookupForm=document.getElementById('appointmentLookupForm');
+  var lookupCpf=document.getElementById('lookupCpf');
+  var lookupResult=document.getElementById('lookupResult');
+  function clearLookup(){lookupForm.reset();lookupCpf.removeAttribute('aria-invalid');lookupResult.replaceChildren();lookupResult.hidden=true;}
+  function lookupMessage(message){var p=document.createElement('p');p.textContent=message;lookupResult.replaceChildren(p);lookupResult.hidden=false;}
+  lookupOpen.addEventListener('click',function(){
+    clearLookup();lookup.showModal();document.documentElement.classList.add('lookup-open');
+  });
+  lookupClose.addEventListener('click',function(){lookup.close();});
+  lookup.addEventListener('click',function(e){
+    if(e.target!==lookup)return;
+    var bounds=lookup.getBoundingClientRect();
+    if(e.clientX<bounds.left||e.clientX>bounds.right||e.clientY<bounds.top||e.clientY>bounds.bottom)lookup.close();
+  });
+  lookup.addEventListener('close',function(){document.documentElement.classList.remove('lookup-open');clearLookup();lookupOpen.focus();});
+  lookupCpf.addEventListener('input',function(){lookupCpf.value=cpfFormat(lookupCpf.value);lookupCpf.removeAttribute('aria-invalid');lookupResult.replaceChildren();lookupResult.hidden=true;});
+  lookupForm.addEventListener('submit',function(e){
+    e.preventDefault();
+    if(!cpfValid(lookupCpf.value)){lookupCpf.setAttribute('aria-invalid','true');lookupMessage('Confira o CPF informado.');lookupCpf.focus();return;}
+    var response=window.PLSRegistration&&window.PLSRegistration.consult(lookupCpf.value);
+    if(!response||!response.ok){lookupMessage('Não foi possível consultar agora. Tente novamente.');return;}
+    if(!response.appointments.length){lookupMessage('Nenhum próximo agendamento encontrado neste navegador.');return;}
+    lookupResult.replaceChildren();
+    response.appointments.forEach(function(a){
+      var card=document.createElement('div'),date=document.createElement('strong'),time=document.createElement('span');
+      card.className='lookup-item';date.textContent='Data: '+a.date.split('-').reverse().join('/');
+      time.textContent=a.time.replace(':','h');card.append(date,time);lookupResult.append(card);
+    });
+    lookupResult.hidden=false;
+  });
   restart.addEventListener('click',function(){
     form.reset();
     form.hidden=false;
