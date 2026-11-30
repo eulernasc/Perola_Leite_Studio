@@ -120,6 +120,9 @@ assert.match(publicJS,/panel\.hidden=true/,'múltiplos atendimentos iniciam reco
 assert.match(publicJS,/item\.panel\.hidden=!open/,'somente o card selecionado fica expandido');
 assert.match(publicJS,/var open=i===index/,'expansão exclusiva');
 assert.match(publicJS,/aria-expanded/,'estado acessível da expansão');
+assert.match(publicJS,/lookupClose\.addEventListener\('click',function\(\)\{lookup\.close\(\);\}\)/,'botão X fecha a consulta');
+assert.match(publicJS,/lookup\.addEventListener\('cancel',function\(e\)\{e\.preventDefault\(\);\}\)/,'Escape e cancelamento nativo não fecham a consulta');
+assert.doesNotMatch(publicJS,/lookup\.addEventListener\('click'/,'toque fora não fecha a consulta');
 assert.match(publicJS,/button\.getAttribute\('aria-expanded'\)==='true'\?-1:i/,'toque novamente recolhe o card');
 assert.match(publicJS,/detail\(panel,'Serviço',a\.service\)/,'atendimento único exibe o serviço completo');
 assert.match(publicCSS,/\.lookup-details\[hidden\]/,'detalhes recolhidos não ocupam espaço');

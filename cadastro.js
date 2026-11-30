@@ -85,11 +85,9 @@
     clearLookup();lookup.showModal();document.documentElement.classList.add('lookup-open');
   });
   lookupClose.addEventListener('click',function(){lookup.close();});
-  lookup.addEventListener('click',function(e){
-    if(e.target!==lookup)return;
-    var bounds=lookup.getBoundingClientRect();
-    if(e.clientX<bounds.left||e.clientX>bounds.right||e.clientY<bounds.top||e.clientY>bounds.bottom)lookup.close();
-  });
+  // A consulta permanece aberta até a cliente tocar no botão X.
+  // Impede fechamento pelo Escape ou por solicitação nativa de cancelamento.
+  lookup.addEventListener('cancel',function(e){e.preventDefault();});
   lookup.addEventListener('close',function(){document.documentElement.classList.remove('lookup-open');clearLookup();lookupOpen.focus();});
   lookupCpf.addEventListener('input',function(){lookupCpf.value=cpfFormat(lookupCpf.value);lookupCpf.removeAttribute('aria-invalid');lookupResult.replaceChildren();lookupResult.hidden=true;});
   lookupForm.addEventListener('submit',function(e){
