@@ -28,7 +28,8 @@ const ctx = {
   document,
   localStorage: {
     getItem: key => storage.has(key) ? storage.get(key) : null,
-    setItem: (key, value) => storage.set(key, value)
+    setItem: (key, value) => storage.set(key, value),
+    removeItem: key => storage.delete(key)
   },
   setTimeout: () => 0,
   clearTimeout: () => {},

@@ -2,7 +2,7 @@ name: Gerar identidade PWA e imagem de compartilhamento
 
 on:
   push:
-    branches: [desenvolvimento]
+    branches: [main]
     paths:
       - 'assets/*.svg'
       - 'scripts/generate_brand_assets.py'
@@ -16,10 +16,10 @@ jobs:
   gerar-imagens:
     runs-on: ubuntu-latest
     steps:
-      - name: Baixar branch de desenvolvimento
+      - name: Baixar branch principal
         uses: actions/checkout@v4
         with:
-          ref: desenvolvimento
+          ref: main
           persist-credentials: true
       - name: Preparar Python
         uses: actions/setup-python@v5
@@ -29,14 +29,14 @@ jobs:
         run: python -m pip install 'cairosvg==2.7.1'
       - name: Renderizar PNGs
         run: python scripts/generate_brand_assets.py
-      - name: Registrar ícones e prévia no desenvolvimento
+      - name: Registrar ícones e prévia na main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/icon-192.png assets/icon-512.png assets/icon-maskable-512.png assets/apple-touch-icon.png assets/favicon-32.png assets/social-preview.png
           if ! git diff --cached --quiet; then
             git commit -m "build: atualizar ícones PWA e prévia social"
-            git push origin HEAD:desenvolvimento
+            git push origin HEAD:main
           else
             echo "Imagens já estão atualizadas."
           fi

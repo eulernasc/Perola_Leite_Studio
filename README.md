@@ -5,9 +5,9 @@ Protótipo administrativo mobile-first para a nail designer Pérola Leite Studio
 ## Estado do projeto
 
 - **Branch de testes:** `desenvolvimento`.
-- **Branch de produção:** `main` (não alterada nesta etapa).
+- **Branch principal:** `main`, com a interface aprovada; integração Firebase pendente.
 - **Dados:** somente no `localStorage` do navegador. Não há backend, autenticação real ou sincronização entre aparelhos.
-- **Hospedagem de testes:** GitHub Pages configurado em **Deploy from a branch**, branch **desenvolvimento**, pasta **/(root)**. O workflow GitHub Actions executa apenas os testes de sintaxe e regras de negócio.
+- **Hospedagem:** GitHub Pages deve usar **Deploy from a branch**, branch **main**, pasta **/(root)**. A troca da fonte de publicação precisa ser confirmada nas configurações do repositório. O site permanece em demonstração até a integração segura.
 - **Design:** off-white, nude, rosé suave e dourado. A logomarca dourada exibida nesta versão é uma representação tipográfica temporária, até integrar o arquivo original.
 
 ## Funcionalidades do protótipo
@@ -50,13 +50,13 @@ Os seletores de mês e dia usam o calendário personalizado do estúdio; seleç�
 
 ## Como testar
 
-Com o repositório aberto na branch `desenvolvimento`, rode um servidor HTTP local para evitar restrições do navegador ao abrir arquivos diretamente:
+Com o repositório aberto na branch `main`, rode um servidor HTTP local para evitar restrições do navegador ao abrir arquivos diretamente:
 
 ```bash
 python -m http.server 8000
 ```
 
-Abra `http://localhost:8000`. Após configurar Settings > Pages > Deploy from a branch > desenvolvimento > /(root) > Save, a publicação do GitHub Pages ocorrerá pela branch, de forma independente dos testes do Actions.
+Abra `http://localhost:8000`. Após configurar Settings > Pages > Deploy from a branch > main > /(root) > Save, a publicação do GitHub Pages ocorrerá pela branch, de forma independente dos testes do Actions.
 
 Fluxo sugerido: cadastre uma **cliente fictícia**, agende o serviço e um complemento, abra o atendimento pela agenda, conclua e registre o recebimento. Confira depois Financeiro e Relatórios. Teste pagamentos em duas formas e um saldo pendente.
 
@@ -81,7 +81,7 @@ A exportação PDF usa o recurso nativo de impressão do navegador (escolha “S
 
 ## Próximos passos
 
-Validar os fluxos no celular e no computador, revisar o acabamento visual, integrar a logo original na cor dourada, definir a persistência segura e só depois levar a versão estável para a `main`.
+Integrar Firebase, autenticação e regras de acesso, validar migração e sincronização com dados fictícios, e somente depois liberar o uso com dados reais. A interface aprovada está na main; a branch desenvolvimento foi preservada.
 
 ### Consulta pública de agendamento (demonstração)
 Na página de cadastro, a cliente pode abrir o modal **Consultar meu agendamento** e informar um CPF fictício cadastrado no mesmo navegador/perfil. A consulta retorna saudação com o primeiro nome e os detalhes dos atendimentos futuros agendados ou confirmados vinculados ao cadastro: data, horário, serviço, complementos, duração e valor previsto quando disponíveis, sem exibir a agenda geral, horários livres ou permitir alterações. Não há proteção real de dados no armazenamento local; não use dados reais. Para produção, implementar consulta restrita no backend Firebase e verificação de identidade antes de disponibilizar o recurso entre aparelhos.
