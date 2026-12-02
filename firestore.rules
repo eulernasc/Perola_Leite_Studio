@@ -1,7 +1,53 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isAdmin() { return request.auth != null && request.auth.uid == 'tF61j4eGOGUA5GvBhWE85HSOZ9E3'; }
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == 'tF61j4eGOGUA5GvBhWE85HSOZ9E3';
+    }
+    function isApi() {
+      return request.auth != null && request.auth.uid == '7TKdQA5Jywf0Pro5BA9Yd8el2Lj2';
+    }
+    function projectionReady() {
+      let s = get(/databases/$(database)/documents/studio/admin).data;
+      return s.publicRevision == s.revision;
+    }
+    function text(k,n) {
+      return request.resource.data[k] is string && request.resource.data[k].size() <= n;
+    }
+    function validRegistration() {
+      let d = request.resource.data;
+      return d.keys().hasAll(['name','cpf','phone','street','number','neighborhood','city','state','complement'])
+        && d.keys().hasOnly(['name','cpf','phone','street','number','neighborhood','city','state','complement'])
+        && text('name',120) && d.name.size()>0
+        && text('cpf',11) && d.cpf.matches('^[0-9]{11}$')
+        && text('phone',11) && d.phone.matches('^([0-9]{10,11})?$')
+        && text('street',160) && d.street.size()>0
+        && text('number',16) && d.number.size()>0
+        && text('neighborhood',90) && d.neighborhood.size()>0
+        && text('city',90) && d.city.size()>0
+        && text('state',2) && d.state.matches('^(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)$')
+        && text('complement',120);
+    }
+    function validRate(id) {
+      let d=request.resource.data;
+      return (id=='global' || id.matches('^ip_[0-9a-f]{2}$'))
+        && d.keys().hasOnly(['window','count']) && d.keys().hasAll(['window','count'])
+        && d.window is int && d.window>=0 && d.count is int && d.count>=1
+        && d.count <= (id=='global'?300:6);
+    }
     match /{document=**} { allow read, write: if isAdmin(); }
+    match /publicAppointments/{id} {
+      allow get: if isApi() && id.matches('^[0-9a-f]{64}$') && projectionReady();
+    }
+    match /publicRegistrations/{id} {
+      allow create: if isApi() && id.matches('^[0-9a-f]{32}$') && validRegistration();
+    }
+    match /publicRate/{id} {
+      allow get: if isApi() && (id=='global' || id.matches('^ip_[0-9a-f]{2}$'));
+      allow create: if isApi() && validRate(id) && request.resource.data.count==1;
+      allow update: if isApi() && validRate(id) &&
+        ((request.resource.data.window==resource.data.window && request.resource.data.count==resource.data.count+1)
+         || (request.resource.data.window>resource.data.window && request.resource.data.count==1));
+    }
   }
 }

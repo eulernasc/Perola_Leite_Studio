@@ -5,7 +5,7 @@
   var app=document.getElementById('app'),lock=document.getElementById('cloud-lock');
   var adminUid='tF61j4eGOGUA5GvBhWE85HSOZ9E3';
   var auth,firestore,F,A,root,records,revision=null,baseline=new Map(),pending=null,busy=false,blocked=false,unsub=null,epoch=0,refreshing=false,remoteChanged=false;
-  var originalToast=P.toast,notice='';
+  var originalToast=P.toast,notice='',publicBaseline=new Map(),publicRevision=null,publicDocs,inbox,inboxUnsub=null,inboxDirty=false,importing=false;
   function button(text,handler){var b=document.createElement('button');b.type='button';b.className='btn soft';b.textContent=text;b.addEventListener('click',handler);return b;}
   function screen(title,text){
     P.cloudReady=false;app.innerHTML='<main class="cloud-screen">'+P.studioLogo(false)+'<section class="cloud-card"><h1></h1><p></p><div class="cloud-content"></div></section></main>';
@@ -29,19 +29,21 @@
     if(!busy){busy=true;overlay('Salvando com segurança…');queueMicrotask(flush);}
     return true;
   };
-  async function write(target,expected,before){
-    var after=C.rows(target),changes=C.diff(before,after),size=0;
-    changes.forEach(function(c){if(!c.remove){var bytes=new TextEncoder().encode(JSON.stringify(c.value)).length;if(bytes>750000)throw Error('Registro muito grande.');size+=bytes;}});
-    if(changes.length>450||size>7500000)throw Error('Alteração grande demais para uma transação segura.');
-    if(!changes.length&&expected!==null)return {revision:expected,rows:after};
+  async function write(target,expected,before,consumed=[]){
+    var after=C.rows(target),changes=C.diff(before,after),projection=await C.projections(target),publicChanges=C.diff(publicBaseline,projection),size=0;
+    changes.concat(publicChanges).forEach(function(c){if(!c.remove){var bytes=new TextEncoder().encode(JSON.stringify(c.value)).length;if(bytes>750000)throw Error('Registro muito grande.');size+=bytes;}});
+    if(changes.length+publicChanges.length+consumed.length>450||size>7500000)throw Error('Alteração grande demais para uma transação segura.');
+    if(!changes.length&&!publicChanges.length&&!consumed.length&&expected!==null&&publicRevision===expected)return {revision:expected,rows:after,projection};
     var next=crypto.randomUUID();
     await F.runTransaction(firestore,async function(tx){
       var meta=await tx.get(root),current=meta.exists()?meta.data().revision:null;
       if(current!==expected)throw Error('REVISION_CONFLICT');
       changes.forEach(function(c){var ref=F.doc(records,c.key);if(c.remove)tx.delete(ref);else tx.set(ref,c.value);});
-      tx.set(root,{revision:next,schema:1,updatedAt:F.serverTimestamp()});
+      publicChanges.forEach(c=>{var ref=F.doc(publicDocs,c.key);if(c.remove)tx.delete(ref);else tx.set(ref,c.value);});
+      consumed.forEach(id=>tx.delete(F.doc(inbox,id)));
+      tx.set(root,{revision:next,publicRevision:next,schema:1,updatedAt:F.serverTimestamp()});
     });
-    return {revision:next,rows:after};
+    return {revision:next,rows:after,projection};
   }
   async function flush(){
     if(!pending){busy=false;unlock();return;}
@@ -49,9 +51,9 @@
     try{
       var result=await write(target,revision,baseline);
       if(session!==epoch)return;
-      baseline=result.rows;revision=result.revision;
+      baseline=result.rows;revision=result.revision;publicBaseline=result.projection;publicRevision=revision;
       if(pending!==target){queueMicrotask(flush);return;}
-      pending=null;busy=false;blocked=false;unlock();originalToast(notice||'Dados salvos na nuvem.');notice='';checkRemote();
+      pending=null;busy=false;blocked=false;unlock();originalToast(notice||'Dados salvos na nuvem.');notice='';checkRemote();importInbox();
     }catch(e){if(session===epoch)failure(e);}
   }
   async function readStable(){
@@ -60,11 +62,11 @@
       if(!first.exists())return null;
       var r=first.data().revision;
       if(typeof r!=='string'||first.data().schema!==1)throw Error('Formato de banco desconhecido.');
-      var docs=await F.getDocsFromServer(records);
+      var docs=await F.getDocsFromServer(records),pub=await F.getDocsFromServer(publicDocs);
       var second=await F.getDocFromServer(root);
       if(second.exists()&&second.data().revision===r){
         var data=C.restore(docs.docs.map(function(d){return d.data();}));
-        return {db:data,revision:r,rows:C.rows(data)};
+        return {db:data,revision:r,rows:C.rows(data),projection:new Map(pub.docs.map(d=>[d.id,d.data()])),publicRevision:second.data().publicRevision||null};
       }
     }
     throw Error('Banco ocupado. Tente novamente.');
@@ -78,9 +80,9 @@
       if(session!==epoch||busy||blocked||modalOpen()||!P.cloudReady)return;
       if(!loaded)throw Error('Banco removido.');
       remoteChanged=false;
-      if(loaded.revision!==revision){P.db=loaded.db;revision=loaded.revision;baseline=loaded.rows;P.render();originalToast('Dados sincronizados.');}
+      if(loaded.revision!==revision){P.db=loaded.db;revision=loaded.revision;baseline=loaded.rows;publicBaseline=loaded.projection;publicRevision=loaded.publicRevision;P.render();originalToast('Dados sincronizados.');if(publicRevision!==revision)P.save();}
     }catch(e){if(session===epoch)originalToast('Não foi possível atualizar os dados agora.','error');}
-    finally{refreshing=false;}
+    finally{refreshing=false;importInbox();}
   }
   function watch(){
     if(unsub)unsub();
@@ -90,13 +92,29 @@
     },function(){originalToast('Sincronização interrompida. Confira a conexão.','error');});
   }
   function openPanel(loaded){
-    P.db=loaded.db;baseline=loaded.rows;revision=loaded.revision;P.cloudReady=true;blocked=false;busy=false;pending=null;unlock();P.render();watch();
+    P.db=loaded.db;baseline=loaded.rows;revision=loaded.revision;publicBaseline=loaded.projection||new Map();publicRevision=loaded.publicRevision||null;P.cloudReady=true;blocked=false;busy=false;pending=null;unlock();P.render();watch();
+    if(publicRevision!==revision)P.save();
+    if(inboxUnsub)inboxUnsub();
+    inboxUnsub=F.onSnapshot(F.query(inbox,F.limit(40)),{includeMetadataChanges:true},s=>{if(!s.metadata.fromCache){inboxDirty=!s.empty;importInbox();}},()=>originalToast('Não foi possível consultar novos cadastros.','error'));
+  }
+  async function importInbox(){
+    if(!P.cloudReady||busy||blocked||refreshing||importing||modalOpen()||!inboxDirty)return;
+    importing=true;busy=true;var session=epoch;overlay('Conferindo novos cadastros…');
+    try{
+      const docs=await F.getDocsFromServer(F.query(inbox,F.limit(40)));
+      if(session!==epoch)return;
+      const target=C.clone(P.db),ids=[];let added=0;
+      docs.docs.forEach(d=>{const c=C.inboxClient(d.data(),target.clients,d.id,new Date().toISOString());if(c&&P.cpfValid(c.cpf)){target.clients.push(c);added++;}ids.push(d.id);});
+      if(ids.length){const result=await write(target,revision,baseline,ids);if(session!==epoch)return;P.db=target;baseline=result.rows;revision=result.revision;publicBaseline=result.projection;publicRevision=revision;P.render();if(added)originalToast(added+' novo(s) cadastro(s) recebido(s).');}
+      inboxDirty=docs.size===40;
+    }catch(e){if(session===epoch){inboxDirty=true;originalToast('Cadastros recebidos aguardam sincronização.','error');}}
+    finally{if(session===epoch){busy=false;importing=false;unlock();checkRemote();}}
   }
   function initializeScreen(){
     var host=screen('Bem-vinda ao seu estúdio','O banco ainda está vazio. Escolha como deseja iniciar.');
     async function initialize(db){
       var session=epoch;overlay('Preparando o banco de dados…');
-      try{var written=await write(db,null,new Map());if(session!==epoch)return;openPanel({db:db,rows:written.rows,revision:written.revision});}
+      try{var written=await write(db,null,new Map());if(session!==epoch)return;openPanel({db:db,rows:written.rows,revision:written.revision,projection:written.projection,publicRevision:written.revision});}
       catch(e){if(session!==epoch)return;unlock();if(e.message==='REVISION_CONFLICT'){loadPanel();return;}var msg=document.createElement('p');msg.textContent='Não foi possível iniciar o banco. Verifique a conexão, os dados e as permissões.';host.append(msg);}
     }
     host.append(button('Começar com catálogo padrão',function(){initialize(C.clone(P.defaults()));}));
@@ -120,8 +138,8 @@
   }
   document.addEventListener('click',function(e){var b=e.target.closest('[data-cloud-logout]');if(!b||!auth||busy||blocked)return;if(confirm('Deseja sair do painel?'))A.signOut(auth);});
   window.addEventListener('beforeunload',function(e){if(pending){e.preventDefault();e.returnValue='';}});
-  window.addEventListener('focus',function(){remoteChanged=true;checkRemote();});
-  new MutationObserver(function(){if(!modalOpen())checkRemote();}).observe(document.getElementById('modal-root'),{childList:true});
+  window.addEventListener('focus',function(){remoteChanged=true;inboxDirty=true;checkRemote();importInbox();});
+  new MutationObserver(function(){if(!modalOpen()){checkRemote();importInbox();}}).observe(document.getElementById('modal-root'),{childList:true});
   // Bloqueia ações administrativas enquanto uma gravação está em andamento.
   ['click','submit','change','keydown'].forEach(function(type){document.addEventListener(type,function(e){if((busy||blocked)&&!lock.contains(e.target)){e.preventDefault();e.stopImmediatePropagation();}},true);});
   async function boot(){
@@ -130,10 +148,10 @@
       var modules=await Promise.all([import(sdk+'firebase-app.js'),import(sdk+'firebase-auth.js'),import(sdk+'firebase-firestore.js')]);
       var firebase=modules[0].initializeApp({apiKey:'AIzaSyDHEoX4sk5eFtiR2ikJ6u9cGZAkprjnCdo',authDomain:'perola-leite-studio.firebaseapp.com',projectId:'perola-leite-studio',storageBucket:'perola-leite-studio.firebasestorage.app',messagingSenderId:'496917209654',appId:'1:496917209654:web:dba99cf76e3d157c9a6e97'});
       A=modules[1];F=modules[2];auth=A.getAuth(firebase);firestore=F.getFirestore(firebase);
-      root=F.doc(firestore,'studio','admin');records=F.collection(root,'records');
+      root=F.doc(firestore,'studio','admin');records=F.collection(root,'records');publicDocs=F.collection(firestore,'publicAppointments');inbox=F.collection(firestore,'publicRegistrations');
       await A.setPersistence(auth,A.browserSessionPersistence);
       A.onAuthStateChanged(auth,function(user){
-        epoch++;if(unsub){unsub();unsub=null;}P.cloudReady=false;busy=false;blocked=false;pending=null;remoteChanged=false;revision=null;baseline=new Map();unlock();
+        epoch++;if(inboxUnsub){inboxUnsub();inboxUnsub=null;}inboxDirty=false;importing=false;publicBaseline=new Map();publicRevision=null;if(unsub){unsub();unsub=null;}P.cloudReady=false;busy=false;blocked=false;pending=null;remoteChanged=false;revision=null;baseline=new Map();unlock();
         if(P.closeModal)P.closeModal();P.db=C.clone(P.defaults());document.getElementById('toast-root').innerHTML='';
         if(!user){login();return;}
         if(user.uid!==adminUid){A.signOut(auth).then(function(){originalToast('Esta conta não possui acesso administrativo.','error');});return;}

@@ -15,3 +15,5 @@ assert.match(admin,/current!==expected/);assert.match(admin,/runTransaction/);
 assert.match(admin,/user\.uid!==adminUid/);assert.match(admin,/signInWithEmailAndPassword/);
 assert.doesNotMatch(admin,/localStorage\.setItem/);
 console.log('Validação da estrutura e sincronização: OK');
+
+(async()=>{ctx.crypto=require('node:crypto').webcrypto;ctx.TextEncoder=TextEncoder;const d=C.clone(db);d.clients[0].cpf='11144477735';d.clients[0].name='Clara Teste';d.appointments[0]={id:'a1',clientId:'c1',date:'2099-01-01',time:'09:00',status:'agendado',serviceName:'Gel',basePrice:80,notes:'privado'};const p=await C.projections(d);assert.equal(p.size,1);const x=[...p.values()][0];assert.equal(x.firstName,'Clara');assert.equal(x.appointments[0].total,80);assert.equal(x.appointments[0].notes,undefined);d.appointments[0].status='concluido';assert.equal((await C.projections(d)).size,0);assert.equal(C.inboxClient({cpf:'11144477735'},d.clients,'abc','now'),null);console.log('Projeção pública: OK');})().catch(e=>{console.error(e);process.exitCode=1;});

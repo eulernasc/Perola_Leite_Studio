@@ -99,7 +99,8 @@ assert.match(publicHTML,/cpf/,'formulário com CPF');
 assert.match(publicHTML,/cadastrar|cadastro/i,'formulário de cadastro');
 assert.doesNotMatch(publicHTML,/src="\.\/app\.js"|src="\.\/data\.js"|src="\.\/forms\.js"/,'não carregar scripts administrativos no formulário público');
 assert.doesNotMatch(publicHTML,/href="\.\/index\.html"|href="\.\/"/,'nenhum link ao painel no cadastro público');
-assert.match(publicHTML,/mesmo navegador/i,'aviso de teste local explícito');
+assert.match(publicHTML,/Integração em validação/i,'aviso de validação explícito');
+assert.doesNotMatch(publicHTML,/src="\.\/cadastro-storage\.js"/,'página pública não lê dados locais');
 assert.match(publicCSS,/font-size:16px/,'inputs sem zoom no iPhone');
 assert.match(publicCSS,/\.form-grid\[hidden\]/,'conclusão esconde os campos');
 assert.match(publicJS,/PLSRegistration\.register\(item\)/,'cadastro público usa salvamento local');
@@ -115,7 +116,7 @@ assert.match(fs.readFileSync(path.join(project,'forms.js'),'utf8'),/navigator\.c
 vm.runInContext(fs.readFileSync(path.join(project,'cadastro-storage.js'),'utf8'),ctx,{filename:'cadastro-storage.js'});
 const publicRegistration=ctx.window.PLSRegistration;
 assert.match(publicHTML,/id="appointmentLookup"/,'modal de consulta pública');
-assert.match(publicJS,/PLSRegistration\.consult\(lookupCpf\.value\)/,'consulta apenas pelo CPF');
+assert.match(publicJS,/PLSRegistration\.consult\(requested\)/,'consulta apenas pelo CPF');
 assert.match(publicJS,/multiple=response\.appointments\.length>1/,'cards compactos somente com mais de um atendimento');
 assert.match(publicJS,/panel\.hidden=true/,'múltiplos atendimentos iniciam recolhidos');
 assert.match(publicJS,/item\.panel\.hidden=!open/,'somente o card selecionado fica expandido');

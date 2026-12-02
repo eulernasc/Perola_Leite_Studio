@@ -39,7 +39,7 @@
   form.querySelectorAll('input,select').forEach(function(el){
     el.addEventListener('change',function(){el.removeAttribute('aria-invalid');});
   });
-  form.addEventListener('submit',function(event){
+  form.addEventListener('submit',async function(event){
     event.preventDefault();
     feedback.hidden=true;
     var values=new FormData(form),required=['name','cpf','street','number','neighborhood','city','state'];
@@ -61,9 +61,9 @@
     ['name','cpf','phone','street','number','neighborhood','city','state','complement'].forEach(function(key){
       item[key]=String(values.get(key)||'').trim();
     });
-    var result=window.PLSRegistration&&window.PLSRegistration.register(item);
+    var send=form.querySelector('[type=submit]');if(send.disabled)return;send.disabled=true;var result;try{result=window.PLSRegistration&&await window.PLSRegistration.register(item);}finally{send.disabled=false;}
     if(!result||!result.ok){
-      feedback.textContent=result&&result.error||'Não foi possível salvar o cadastro de teste neste navegador.';
+      feedback.textContent=result&&result.error||'Não foi possível enviar o cadastro. Tente novamente.';
       feedback.hidden=false;
       feedback.scrollIntoView({block:'nearest',behavior:'smooth'});
       return;
@@ -90,12 +90,12 @@
   lookup.addEventListener('cancel',function(e){e.preventDefault();});
   lookup.addEventListener('close',function(){document.documentElement.classList.remove('lookup-open');clearLookup();lookupOpen.focus();});
   lookupCpf.addEventListener('input',function(){lookupCpf.value=cpfFormat(lookupCpf.value);lookupCpf.removeAttribute('aria-invalid');lookupResult.replaceChildren();lookupResult.hidden=true;});
-  lookupForm.addEventListener('submit',function(e){
+  lookupForm.addEventListener('submit',async function(e){
     e.preventDefault();
     if(!cpfValid(lookupCpf.value)){lookupCpf.setAttribute('aria-invalid','true');lookupMessage('Confira o CPF informado.');lookupCpf.focus();return;}
-    var response=window.PLSRegistration&&window.PLSRegistration.consult(lookupCpf.value);
-    if(!response||!response.ok){lookupMessage('Não foi possível consultar agora. Tente novamente.');return;}
-    if(!response.appointments.length){lookupMessage('Nenhum próximo agendamento encontrado neste navegador.');return;}
+    var submit=lookupForm.querySelector('[type=submit]'),requested=lookupCpf.value;if(submit.disabled)return;submit.disabled=true;lookupMessage('Consultando…');var response;try{response=window.PLSRegistration&&await window.PLSRegistration.consult(requested);}finally{submit.disabled=false;}if(!lookup.open||lookupCpf.value!==requested)return;
+    if(!response||!response.ok){lookupMessage(response&&response.error||'Não foi possível consultar agora. Tente novamente.');return;}
+    if(!response.appointments.length){lookupMessage('Nenhum próximo agendamento encontrado.');return;}
     lookupResult.replaceChildren();
     function el(tag,cls,value){var node=document.createElement(tag);if(cls)node.className=cls;if(value!=null)node.textContent=value;return node;}
     var multiple=response.appointments.length>1;

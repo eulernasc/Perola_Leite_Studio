@@ -35,6 +35,7 @@ jobs:
           node --check cloud-admin.js
           node --check tests/cloud.js
           node --check public-cloud.js
+          node --check worker.mjs
           node --check functions/index.js
           node --check functions/public-core.js
           node --check sw.js
@@ -43,4 +44,4 @@ jobs:
         run: |
           node tests/smoke.js
           node tests/cloud.js
-          node --test functions/public-core.test.js
+          node --test functions/public-core.test.js tests/worker.test.mjs
