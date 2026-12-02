@@ -105,7 +105,7 @@
   P.publicRegistrationLink='https://eulernasc.github.io/Perola_Leite_Studio/cadastro.html?convite=21';
   P.registrationSharePanel=function(){
     var url=P.publicRegistrationLink;
-    var message=''+url+'\n\nOlá! ✨ Seja bem-vinda ao Pérola Leite Studio. Por aqui, você pode preencher seu cadastro ou consultar seus próximos atendimentos. Se já estiver cadastrada, não é necessário preencher novamente. Esperamos você com carinho!;
+    var message=''+url+'\n\nOlá! ✨ Seja bem-vinda ao Pérola Leite Studio. Por aqui, você pode preencher seu cadastro ou consultar seus próximos atendimentos. Se já estiver cadastrada, não é necessário preencher novamente. Esperamos você com carinho!';
     return '<section class="card card-pad signup-share-panel" aria-labelledby="share-register-title">'+
       '<div class="section-head"><div><div class="eyebrow">CADASTRO DAS CLIENTES</div><h2 class="section-title" id="share-register-title">Link para enviar às clientes</h2><p class="subtitle">Copie ou compartilhe o endereço exclusivo do formulário, sem menus administrativos.</p></div></div>'+
       '<div class="signup-share-input-row"><input class="signup-share-url" type="text" readonly aria-label="Link de cadastro das clientes" value="'+P.esc(url)+'">'+
