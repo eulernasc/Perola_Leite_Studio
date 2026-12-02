@@ -309,3 +309,14 @@ assert.equal(P.importPublicRegistrations(),0,'cadastro excluído não é importa
 assert.equal(P.deleteClientPermanently(c.id).ok,false,'exclusão repetida não recria registros');
 
 console.log('PASSOU: desativação separada de exclusão definitiva, histórico anonimizado, saldo preservado, PDF, agenda e PWA.');
+
+const modalForms=fs.readFileSync(path.join(project,'forms.js'),'utf8');
+const modalCalendar=fs.readFileSync(path.join(project,'calendar-ui.js'),'utf8');
+const modalTime=fs.readFileSync(path.join(project,'time-ui.js'),'utf8');
+assert.match(modalForms,/case 'backdrop':break;/);
+assert.match(modalForms,/ev.key==='Escape'&&root.innerHTML\)ev.preventDefault\(\)/);
+assert.doesNotMatch(modalForms,/data-action="close-modal">(?:Cancelar|Fechar)/);
+assert.doesNotMatch(modalCalendar,/calendar-shade" data-picker-close/);
+assert.doesNotMatch(modalTime,/time-shade" data-time-close/);
+assert.match(modalCalendar,/data-picker-close aria-label="Fechar"/);
+assert.match(modalTime,/data-time-close aria-label="Fechar"/);

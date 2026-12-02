@@ -34,12 +34,12 @@
       }grid+='</div>';
     }
     root.className='calendar-overlay';
-    root.innerHTML='<div class="calendar-shade" data-picker-close></div><div class="calendar-popover" role="dialog" aria-label="Selecionar data">'+head+controls+grid+'<div class="picker-footer"><button type="button" class="picker-shortcut" data-picker-today>'+(kind==='month'?'Este mês':'Hoje')+'</button><button type="button" class="picker-shortcut" data-picker-close>Fechar</button></div></div>';
+    root.innerHTML='<div class="calendar-shade"></div><div class="calendar-popover" role="dialog" aria-label="Selecionar data">'+head+controls+grid+'<div class="picker-footer"><button type="button" class="picker-shortcut" data-picker-today>'+(kind==='month'?'Este mês':'Hoje')+'</button></div></div>';
     var popup=root.querySelector('.calendar-popover');
     if(window.innerWidth>820&&state.button&&state.button.isConnected){var r=state.button.getBoundingClientRect();var width=334;var left=Math.max(12,Math.min(window.innerWidth-width-12,r.left));var top=r.bottom+9;if(top+420>window.innerHeight)top=Math.max(12,r.top-430);popup.style.left=left+'px';popup.style.top=top+'px';}
   }
   function open(button){
-    if(state&&state.button===button){close();return;}
+    if(state&&state.button===button)return;
     var field=button.closest('.calendar-field'),input=field&&field.querySelector('.calendar-value');
     if(!input)return;
     var kind=button.dataset.calendarTrigger,selected=input.value||((kind==='month')?P.monthKey():P.today()),parts=parsed(selected)||parsed(P.today());
@@ -61,8 +61,8 @@
     var nav=ev.target.closest('[data-picker-nav]');if(nav){ev.preventDefault();ev.stopPropagation();var v=+nav.dataset.pickerNav;if(state.kind==='month'){state.year+=v/12;}else{var d=new Date(state.year,state.month+v,1);state.year=d.getFullYear();state.month=d.getMonth();}draw();return;}
     var today=ev.target.closest('[data-picker-today]');if(today){ev.preventDefault();ev.stopPropagation();choose(state.kind==='month'?P.monthKey():P.today());return;}
     if(ev.target.closest('[data-picker-close]')){ev.preventDefault();ev.stopPropagation();close();return;}
-    if(!ev.target.closest('.calendar-popover'))close();
+    if(!ev.target.closest('.calendar-popover')){ev.preventDefault();ev.stopPropagation();}
   },true);
-  document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&state){ev.stopImmediatePropagation();close();}},true);
+  document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&state){ev.preventDefault();ev.stopImmediatePropagation();}},true);
   P.closeCalendar=close;
 })();
