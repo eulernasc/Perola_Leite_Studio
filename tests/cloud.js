@@ -1,0 +1,17 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const root=path.join(__dirname,'..'),ctx={window:{},Map,JSON};vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(root,'cloud-core.js'),'utf8'),ctx);
+const C=ctx.window.PLSCloudCore,db={settings:{studio:'Teste'},clients:[{id:'c1',name:'Fictícia'}],services:[],addons:[],appointments:[{id:'a1',clientId:'c1'}],payments:[],expenses:[],blocks:[],auditLog:[],version:1};
+const initial=C.rows(db);assert.equal(initial.size,3);
+assert.equal(JSON.stringify(C.restore([...initial.values()])),JSON.stringify(C.restore([...C.rows(C.restore([...initial.values()])).values()])));
+const updated=C.clone(db);updated.clients[0].name='Editada';updated.appointments=[];updated.services.push({id:'s1',price:20});const changes=C.diff(initial,C.rows(updated));
+assert.equal(changes.length,3);assert.ok(changes.some(c=>c.key==='appointments_a1'&&c.remove));
+assert.equal(C.diff(initial,C.rows(C.clone(db))).length,0);
+assert.throws(()=>C.rows({...db,clients:[db.clients[0],db.clients[0]]}),/duplicado/);
+assert.throws(()=>C.rows({...db,clients:[{id:'a/b'}]}),/inválido/);
+assert.throws(()=>C.restore([]),/cabeçalho/);
+const admin=fs.readFileSync(path.join(root,'cloud-admin.js'),'utf8');
+assert.match(admin,/current!==expected/);assert.match(admin,/runTransaction/);
+assert.match(admin,/user\.uid!==adminUid/);assert.match(admin,/signInWithEmailAndPassword/);
+assert.doesNotMatch(admin,/localStorage\.setItem/);
+console.log('Validação da estrutura e sincronização: OK');

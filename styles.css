@@ -348,3 +348,6 @@ body.modal-open{overflow:hidden!important;overscroll-behavior:none}
  .signup-share-actions{display:grid;grid-template-columns:1fr;gap:8px}
  .signup-share-actions .btn{width:100%;justify-content:center;text-align:center}
 }
+
+/* Acesso administrativo e confirmação de gravações na nuvem */
+.cloud-loading{padding:60px 20px;text-align:center;color:#98704c}.cloud-screen{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 16px;background:#faf7f4}.cloud-screen .brand{margin:0 0 22px}.cloud-card{width:min(100%,440px);padding:28px;border:1px solid #e9ddd4;border-radius:23px;background:#fffefa;box-shadow:0 18px 65px #46383214;color:#463832}.cloud-card h1{font-family:'Playfair Display',Georgia,serif;font-size:29px;font-weight:500;margin:0 0 12px}.cloud-card p{line-height:1.65;color:#8b7770;font-size:13px}.cloud-content{display:grid;gap:12px;margin-top:20px}.cloud-content .btn{width:100%}.cloud-card .field input{font-size:16px!important}#cloud-lock{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#46383288;padding:18px;backdrop-filter:blur(2px)}#cloud-lock[hidden]{display:none!important}#cloud-lock .btn{width:100%;margin:8px 0 0;white-space:normal}#cloud-lock .cloud-card{max-height:90dvh;overflow:auto}.mobile-top [data-cloud-logout]{flex-shrink:0}

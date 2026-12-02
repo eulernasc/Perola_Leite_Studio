@@ -53,11 +53,14 @@
     ['Francesinha',30,15,false],['Unha quebrada manutenção',7,10,true]
   ].map(function(x,i){return {id:'addon_'+(i+1),name:x[0],price:x[1],minutes:x[2],perUnit:x[3],description:i===1?'A partir de 4 unhas quebradas na blindagem, conferir o preço de novo alongamento.':'',image:'',active:true,serviceIds:[],thresholdQty:i===1?4:0,thresholdPrice:null};});
   P.defaults = function(){return {version:1,clients:[],services:P.baseServices,addons:P.baseAddons,appointments:[],payments:[],expenses:[],auditLog:[],blocks:[],settings:{studio:'Pérola Leite Studio',start:'07:00',end:'20:00',currency:'BRL'},createdAt:new Date().toISOString()};};
-  try { P.db = JSON.parse(localStorage.getItem(P.key)) || P.defaults(); if(!P.db || !Array.isArray(P.db.clients)||!Array.isArray(P.db.services)) throw Error('Formato inválido'); }
+  P.cloudEnabled=window.PLSCloudEnabled===true;
+  P.cloudReady=!P.cloudEnabled;
+  try { P.db = P.cloudEnabled ? JSON.parse(JSON.stringify(P.defaults())) : JSON.parse(localStorage.getItem(P.key)) || P.defaults(); if(!P.db || !Array.isArray(P.db.clients)||!Array.isArray(P.db.services)) throw Error('Formato inválido'); }
   catch(e){P.db=P.defaults();}
-  P.save = function () { try {localStorage.setItem(P.key,JSON.stringify(P.db));return true;}catch(e){if(typeof P.toast==='function')P.toast('Limite do armazenamento do navegador. Reduza as fotos ou faça um backup.','error');return false;} };
+  P.save = function () { if(P.cloudEnabled)return false; try {localStorage.setItem(P.key,JSON.stringify(P.db));return true;}catch(e){if(typeof P.toast==='function')P.toast('Limite do armazenamento do navegador. Reduza as fotos ou faça um backup.','error');return false;} };
   P.publicInboxKey='perola-leite-studio-public-registrations-v1';
   P.importPublicRegistrations=function(){
+    if(P.cloudEnabled)return 0;
     var pending;
     try{pending=JSON.parse(localStorage.getItem(P.publicInboxKey)||'[]');}catch(e){return 0;}
     if(!Array.isArray(pending)||!pending.length)return 0;

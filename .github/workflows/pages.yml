@@ -31,7 +31,12 @@ jobs:
           node --check pwa.js
           node --check cadastro.js
           node --check cadastro-storage.js
+          node --check cloud-core.js
+          node --check cloud-admin.js
+          node --check tests/cloud.js
           node --check sw.js
           node --check tests/smoke.js
       - name: Validar regras de negócio
-        run: node tests/smoke.js
+        run: |
+          node tests/smoke.js
+          node tests/cloud.js

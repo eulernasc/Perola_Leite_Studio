@@ -1,10 +1,10 @@
 /* Pérola Leite Studio — cache apenas de recursos públicos, nunca dados das clientes. */
-const CACHE_NAME = 'perola-leite-ui-v15';
+const CACHE_NAME = 'perola-leite-ui-v16';
 const OFFLINE_ASSETS = [
   './', './index.html', './styles.css', './data.js', './calendar-ui.js',
   './time-ui.js', './app.js', './forms.js', './pdf.js', './pwa.js', './site.webmanifest',
   './cadastro.html', './cadastro.css', './cadastro-storage.js', './cadastro.js',
-  './assets/brand-icon.svg'
+  './assets/brand-icon.svg', './cloud-core.js', './cloud-admin.js'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(
