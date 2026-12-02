@@ -1,0 +1,50 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';
+import {doc,collection,getDoc,getDocs,setDoc,updateDoc,deleteDoc} from 'firebase/firestore';
+const rules=fs.readFileSync('firestore.rules','utf8');
+const adminUid=rules.match(/function isAdmin\(\)\s*\{[\s\S]*?request\.auth\.uid == '([^']+)'/)[1];
+const apiUid=rules.match(/function isApi\(\)\s*\{[\s\S]*?request\.auth\.uid == '([^']+)'/)[1];
+const env=await initializeTestEnvironment({projectId:'demo-perola-rules',firestore:{rules}});
+try{
+  const admin=env.authenticatedContext(adminUid).firestore();
+  const api=env.authenticatedContext(apiUid).firestore();
+  const outsider=env.authenticatedContext('fictional-other-user').firestore();
+  const visitor=env.unauthenticatedContext().firestore();
+  const root='studio/admin',privatePath=root+'/records/test-fixture',projection='publicAppointments/'+'a'.repeat(64),inbox='publicRegistrations/'+'b'.repeat(32),rate='publicRate/global';
+  const registration={name:'Cliente Fictícia',cpf:'11144477735',phone:'',street:'Rua Teste',number:'1',neighborhood:'Teste',city:'Teste',state:'MG',complement:''};
+  await assertSucceeds(setDoc(doc(admin,root),{revision:'r1',publicRevision:'r1',schema:1}));
+  await assertSucceeds(setDoc(doc(admin,privatePath),{kind:'clients',value:{name:'Fictícia'}}));
+  await assertSucceeds(setDoc(doc(admin,projection),{firstName:'Fictícia',appointments:[]}));
+  for(const db of [api,outsider,visitor]){
+    await assertFails(getDoc(doc(db,privatePath)));
+    await assertFails(getDocs(collection(db,root+'/records')));
+    await assertFails(setDoc(doc(db,privatePath),{bad:true}));
+  }
+  await assertSucceeds(getDoc(doc(api,projection)));
+  await assertFails(getDocs(collection(api,'publicAppointments')));
+  await assertFails(updateDoc(doc(api,projection),{firstName:'Alterada'}));
+  await assertFails(deleteDoc(doc(api,projection)));
+  await assertFails(getDoc(doc(visitor,projection)));
+  await assertFails(getDoc(doc(outsider,projection)));
+  await assertSucceeds(updateDoc(doc(admin,root),{revision:'r2'}));
+  await assertFails(getDoc(doc(api,projection)));
+  await assertSucceeds(updateDoc(doc(admin,root),{publicRevision:'r2'}));
+  await assertSucceeds(getDoc(doc(api,projection)));
+  await assertSucceeds(setDoc(doc(api,inbox),registration));
+  await assertFails(getDoc(doc(api,inbox)));
+  await assertFails(updateDoc(doc(api,inbox),{name:'Alterada'}));
+  await assertFails(deleteDoc(doc(api,inbox)));
+  await assertFails(setDoc(doc(api,'publicRegistrations/'+'c'.repeat(32)),{...registration,role:'admin'}));
+  await assertFails(setDoc(doc(api,'publicRegistrations/'+'d'.repeat(32)),{...registration,cpf:'inválido'}));
+  await assertFails(setDoc(doc(visitor,'publicRegistrations/'+'e'.repeat(32)),registration));
+  assert.equal((await assertSucceeds(getDoc(doc(admin,inbox)))).data().name,'Cliente Fictícia');
+  await assertSucceeds(deleteDoc(doc(admin,inbox)));
+  await assertSucceeds(setDoc(doc(api,rate),{window:1,count:1}));
+  await assertSucceeds(updateDoc(doc(api,rate),{count:2}));
+  await assertFails(updateDoc(doc(api,rate),{count:1}));
+  await assertFails(updateDoc(doc(api,rate),{count:301}));
+  await assertFails(getDoc(doc(visitor,rate)));
+  await assertFails(deleteDoc(doc(api,rate)));
+  console.log('Regras Firestore: isolamento, fila, projeção, revisão e limites OK.');
+}finally{await env.cleanup();}

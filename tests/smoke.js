@@ -103,7 +103,12 @@ assert.match(publicHTML,/Integração em validação/i,'aviso de validação exp
 assert.doesNotMatch(publicHTML,/src="\.\/cadastro-storage\.js"/,'página pública não lê dados locais');
 assert.match(publicCSS,/font-size:16px/,'inputs sem zoom no iPhone');
 assert.match(publicCSS,/\.form-grid\[hidden\]/,'conclusão esconde os campos');
-assert.match(publicJS,/PLSRegistration\.register\(item\)/,'cadastro público usa salvamento local');
+assert.match(publicJS,/PLSRegistration\.register\(item\)/,'cadastro público envia à API');
+assert.match(publicHTML,/Solicitação recebida!/);
+assert.match(publicHTML,/Já possui cadastro\?/);
+assert.match(publicHTML,/id="successLookupButton"/);
+assert.match(publicJS,/successLookup\.addEventListener\('click',function\(\)\{openLookup\(successLookup\);\}\)/);
+assert.doesNotMatch(publicHTML,/Cadastro enviado!|Cadastro realizado com sucesso/);
 assert.match(P.clientsPage(),/href="\.\/cadastro\.html"/,'link de acesso ao cadastro público no painel de clientes');
 const sharing=P.clientsPage();
 assert.match(sharing,/Link para enviar às clientes/,'painel de compartilhamento aparece na área Clientes');

@@ -1,7 +1,7 @@
 (function(){
   'use strict';
   // Esta página não carrega scripts nem rotas administrativas.
-  // Em testes, grava somente uma fila de cadastros no armazenamento local da mesma origem.
+  // A API recebe a solicitação sem revelar se o CPF já existe no cadastro.
   var form=document.getElementById('publicRegistration');
   var feedback=document.getElementById('formFeedback');
   var success=document.getElementById('successPanel');
@@ -79,16 +79,20 @@
   var lookupForm=document.getElementById('appointmentLookupForm');
   var lookupCpf=document.getElementById('lookupCpf');
   var lookupResult=document.getElementById('lookupResult');
+  var successLookup=document.getElementById('successLookupButton'),lookupTrigger=lookupOpen;
   function clearLookup(){lookupForm.reset();lookupCpf.removeAttribute('aria-invalid');lookupResult.replaceChildren();lookupResult.hidden=true;}
   function lookupMessage(message){var p=document.createElement('p');p.textContent=message;lookupResult.replaceChildren(p);lookupResult.hidden=false;}
-  lookupOpen.addEventListener('click',function(){
+  function openLookup(trigger){
+    lookupTrigger=trigger;
     clearLookup();lookup.showModal();document.documentElement.classList.add('lookup-open');
-  });
+  }
+  lookupOpen.addEventListener('click',function(){openLookup(lookupOpen);});
+  successLookup.addEventListener('click',function(){openLookup(successLookup);});
   lookupClose.addEventListener('click',function(){lookup.close();});
   // A consulta permanece aberta até a cliente tocar no botão X.
   // Impede fechamento pelo Escape ou por solicitação nativa de cancelamento.
   lookup.addEventListener('cancel',function(e){e.preventDefault();});
-  lookup.addEventListener('close',function(){document.documentElement.classList.remove('lookup-open');clearLookup();lookupOpen.focus();});
+  lookup.addEventListener('close',function(){document.documentElement.classList.remove('lookup-open');clearLookup();lookupTrigger.focus();});
   lookupCpf.addEventListener('input',function(){lookupCpf.value=cpfFormat(lookupCpf.value);lookupCpf.removeAttribute('aria-invalid');lookupResult.replaceChildren();lookupResult.hidden=true;});
   lookupForm.addEventListener('submit',async function(e){
     e.preventDefault();

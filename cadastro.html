@@ -48,7 +48,7 @@
       <div class="lookup-entry">
         <button type="button" class="lookup-trigger" id="openAppointmentLookup"><span class="lookup-symbol" aria-hidden="true">✧</span><span><strong>Consultar meu agendamento</strong><small>Confira a data e o horário do seu atendimento.</small></span><span aria-hidden="true">→</span></button>
       </div>
-      <aside class="demo-warning" role="status"><strong>Integração em validação</strong> Utilize somente dados fictícios até a confirmação do estúdio.</aside>
+      
       <form id="publicRegistration" class="form-grid" novalidate>
         <div class="field span-full"><label for="fullName">Nome completo <b>*</b></label><input id="fullName" name="name" autocomplete="name" required maxlength="120" placeholder="Como podemos chamar você?"></div>
         <div class="field"><label for="cpf">CPF <b>*</b></label><input id="cpf" name="cpf" type="text" inputmode="numeric" autocomplete="off" required maxlength="14" placeholder="000.000.000-00"></div>
@@ -73,12 +73,16 @@
       </form>
       <section id="successPanel" class="success-panel" hidden aria-live="polite">
         <div class="success-icon" aria-hidden="true">✓</div>
-        <h2>Cadastro enviado!</h2>
-        <p>Obrigada! Seus dados foram recebidos para conferência pelo estúdio.</p>
-        <button type="button" id="restartButton" class="submit-btn">Voltar</button>
+        <h2>Solicitação recebida!</h2>
+        <p>Obrigada! O estúdio recebeu sua solicitação de cadastro.</p>
+        <div class="registration-help"><strong>Já possui cadastro?</strong><p>Não precisa cadastrar-se novamente. Para atualizar seus dados, entre em contato com o estúdio.</p></div>
+        <div class="success-actions">
+          <button type="button" id="successLookupButton" class="submit-btn">Consultar meu agendamento <span aria-hidden="true">→</span></button>
+          <button type="button" id="restartButton" class="success-back">Voltar</button>
+        </div>
       </section>
     </section>
-    <footer class="public-footer">Pérola Leite Studio <span aria-hidden="true">✧</span> Feito com delicadeza.</footer>
+    <footer class="public-footer">Pérola Leite Studio <span aria-hidden="true">✧</span> Feito com delicadeza.<small class="release-note">Integração em validação. Utilize somente dados fictícios até a confirmação do estúdio.</small></footer>
   </main>
   <dialog id="appointmentLookup" class="lookup-dialog" aria-labelledby="lookupTitle">
     <div class="lookup-head"><span class="eyebrow">SEU ATENDIMENTO</span><button type="button" class="lookup-close" id="closeAppointmentLookup" aria-label="Fechar consulta">×</button></div>
