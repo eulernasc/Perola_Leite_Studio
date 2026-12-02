@@ -1,0 +1,19 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "records",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "value.clientId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value.date",
+          "order": "ASCENDING"
+        }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
