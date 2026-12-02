@@ -72,10 +72,10 @@
         </div>
       </form>
       <section id="successPanel" class="success-panel" hidden aria-live="polite">
-        <div class="success-icon" aria-hidden="true">✓</div>
-        <h2>Solicitação recebida!</h2>
-        <p>Obrigada! O estúdio recebeu sua solicitação de cadastro.</p>
-        <div class="registration-help"><strong>Já possui cadastro?</strong><p>Não precisa cadastrar-se novamente. Para atualizar seus dados, entre em contato com o estúdio.</p></div>
+        <div id="registrationIcon" class="success-icon" aria-hidden="true">✓</div>
+        <h2 id="registrationTitle">Cadastro enviado com sucesso!</h2>
+        <p id="registrationMessage">Obrigada! Seu cadastro foi enviado ao estúdio.</p>
+        <div id="registrationHelp" class="registration-help" hidden><strong>CPF já cadastrado</strong><p>Não é necessário cadastrar-se novamente. Para atualizar seus dados, entre em contato com o estúdio.</p></div>
         <div class="success-actions">
           <button type="button" id="successLookupButton" class="submit-btn">Consultar meu agendamento <span aria-hidden="true">→</span></button>
           <button type="button" id="restartButton" class="success-back">Voltar</button>

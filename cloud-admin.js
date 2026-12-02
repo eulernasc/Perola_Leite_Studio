@@ -80,7 +80,7 @@
       if(session!==epoch||busy||blocked||modalOpen()||!P.cloudReady)return;
       if(!loaded)throw Error('Banco removido.');
       remoteChanged=false;
-      if(loaded.revision!==revision){P.db=loaded.db;revision=loaded.revision;baseline=loaded.rows;publicBaseline=loaded.projection;publicRevision=loaded.publicRevision;P.render();originalToast('Dados sincronizados.');if(publicRevision!==revision)P.save();}
+      if(loaded.revision!==revision){P.db=loaded.db;revision=loaded.revision;baseline=loaded.rows;publicBaseline=loaded.projection;publicRevision=loaded.publicRevision;P.render();originalToast('Dados sincronizados.');if(publicRevision!==revision||publicBaseline.get(C.registrationIndexKey)?.registrationIndexVersion!==2)P.save();}
     }catch(e){if(session===epoch)originalToast('Não foi possível atualizar os dados agora.','error');}
     finally{refreshing=false;importInbox();}
   }
@@ -93,7 +93,7 @@
   }
   function openPanel(loaded){
     P.db=loaded.db;baseline=loaded.rows;revision=loaded.revision;publicBaseline=loaded.projection||new Map();publicRevision=loaded.publicRevision||null;P.cloudReady=true;blocked=false;busy=false;pending=null;unlock();P.render();watch();
-    if(publicRevision!==revision)P.save();
+    if(publicRevision!==revision||publicBaseline.get(C.registrationIndexKey)?.registrationIndexVersion!==2)P.save();
     if(inboxUnsub)inboxUnsub();
     inboxUnsub=F.onSnapshot(F.query(inbox,F.limit(40)),{includeMetadataChanges:true},s=>{if(!s.metadata.fromCache){inboxDirty=!s.empty;importInbox();}},()=>originalToast('Não foi possível consultar novos cadastros.','error'));
   }

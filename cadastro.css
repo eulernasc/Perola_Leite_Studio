@@ -11,3 +11,5 @@
 
 /* Confirmação neutra para todos os cadastros, sem indicar a existência do CPF. */
 .registration-help{max-width:430px;margin:20px auto;padding:16px;border:1px solid var(--line);border-radius:13px;background:#faf4ee;text-align:left}.registration-help strong{color:var(--gold-dark);font-size:14px}.registration-help p{margin:6px 0 0;font-size:13px;line-height:1.65}.success-actions{display:grid;gap:12px;max-width:430px;margin:20px auto 0}.success-actions .submit-btn{width:100%;margin:0}.success-back{background:transparent;color:var(--gold-dark);border:0;padding:10px;font-weight:700}.success-back:focus-visible{outline:2px solid var(--gold);border-radius:8px}.release-note{display:block;margin-top:10px;font-size:11px;line-height:1.5}
+
+.registration-help[hidden]{display:none!important}.success-icon.registration-info{background:#f5e9d9;color:var(--gold-dark)}.success-actions .submit-btn{max-width:none;width:100%;justify-self:stretch}

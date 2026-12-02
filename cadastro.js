@@ -1,7 +1,7 @@
 (function(){
   'use strict';
   // Esta página não carrega scripts nem rotas administrativas.
-  // A API recebe a solicitação sem revelar se o CPF já existe no cadastro.
+  // A API verifica o CPF no índice atualizado do Firebase antes de receber um cadastro.
   var form=document.getElementById('publicRegistration');
   var feedback=document.getElementById('formFeedback');
   var success=document.getElementById('successPanel');
@@ -68,6 +68,17 @@
       feedback.scrollIntoView({block:'nearest',behavior:'smooth'});
       return;
     }
+    var status=result.status;
+    if(!['already_registered','submitted','pending'].includes(status)){
+      feedback.textContent='A verificação de cadastro está temporariamente indisponível. Tente novamente.';
+      feedback.hidden=false;return;
+    }
+    var duplicate=status==='already_registered',waiting=status==='pending';
+    var icon=document.getElementById('registrationIcon');
+    icon.textContent=duplicate||waiting?'!':'✓';icon.classList.toggle('registration-info',duplicate||waiting);
+    document.getElementById('registrationTitle').textContent=duplicate?'CPF já cadastrado!':waiting?'Cadastro em processamento':'Cadastro enviado com sucesso!';
+    document.getElementById('registrationMessage').textContent=duplicate?'Você já possui cadastro no Pérola Leite Studio.':waiting?'Já recebemos um cadastro para este CPF. Aguarde a conferência do estúdio.':'Obrigada! Seu cadastro foi enviado ao estúdio.';
+    document.getElementById('registrationHelp').hidden=!duplicate;
     form.reset();
     form.hidden=true;
     success.hidden=false;

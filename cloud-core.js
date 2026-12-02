@@ -32,19 +32,21 @@
     before.forEach(function(value,key){if(!after.has(key))changes.push({key:key,remove:true});});
     return changes;
   }
+  var registrationIndexKey='0'.repeat(64);
   async function projections(db){
     var result=new Map(),clients=new Map(),duplicates=new Set(),services=new Map(db.services.map(x=>[x.id,x])),addons=new Map(db.addons.map(x=>[x.id,x]));
     var digits=x=>String(x||'').replace(/\D/g,'');
     var number=v=>v!=null&&v!==''&&Number.isFinite(Number(v))?Number(v):null;
     db.clients.forEach(c=>{var cpf=digits(c.cpf);if(cpf.length!==11)return;if(clients.has(cpf))duplicates.add(cpf);clients.set(cpf,c);});
     var grouped=new Map();db.appointments.forEach(a=>{if(!['agendado','confirmado'].includes(a.status)||!/^\d{4}-\d{2}-\d{2}$/.test(a.date)||!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(a.time))return;if(!grouped.has(a.clientId))grouped.set(a.clientId,[]);grouped.get(a.clientId).push(a);});
-    for(var [cpf,c] of clients){if(duplicates.has(cpf)||c.active===false||!grouped.has(c.id))continue;var key=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(cpf)))).map(v=>v.toString(16).padStart(2,'0')).join('');
-      var appointments=grouped.get(c.id).map(a=>{var s=services.get(a.serviceId),total=number(a.priceOverride??a.basePrice??s?.price),minutes=number(a.serviceMinutes??s?.minutes);
+    for(var [cpf,c] of clients){var key=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(cpf)))).map(v=>v.toString(16).padStart(2,'0')).join('');
+      var appointments=(duplicates.has(cpf)||c.active===false?[]:(grouped.get(c.id)||[])).map(a=>{var s=services.get(a.serviceId),total=number(a.priceOverride??a.basePrice??s?.price),minutes=number(a.serviceMinutes??s?.minutes);
         var extras=(Array.isArray(a.addons)?a.addons:[]).map(x=>{var qty=Number(x.qty)||1,price=number(x.specialTotal??x.price);total=total===null||price===null?null:total+price*(x.specialTotal!=null?1:qty);if(minutes!==null)minutes+=(Number(x.minutes)||0)*qty;return {name:String(x.name||addons.get(x.id)?.name||'Complemento'),qty};});
         total=number(a.finalTotal)??(total===null?null:Math.max(0,total-Number(a.discount||0)));
         return {date:a.date,time:a.time,service:String(a.serviceName||s?.name||'Serviço não informado'),addons:extras,total:Number.isFinite(total)?total:null,minutes:Number.isFinite(minutes)&&minutes>0?minutes:null,status:a.status};}).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
-      result.set(key,{firstName:String(c.name||'').trim().split(/\s+/)[0],appointments});
+      result.set(key,{registered:true,firstName:appointments.length?String(c.name||'').trim().split(/\s+/)[0]:'',appointments});
     }
+    result.set(registrationIndexKey,{registrationIndexVersion:2});
     return result;
   }
   function inboxClient(d,existing,id,now){
@@ -53,5 +55,5 @@
     var a={};['name','phone','street','number','neighborhood','city','state','complement'].forEach(k=>a[k]=String(d[k]||'').trim());
     return {...a,cpf,id:'id_public_'+id,address:[a.street+', '+a.number+(a.complement?', '+a.complement:''),a.neighborhood,a.city+'/'+a.state].join(' - '),createdAt:now,origin:'cadastro-publico',active:true};
   }
-  root.PLSCloudCore={rows:rows,restore:restore,diff:diff,clone:clone,projections:projections,inboxClient:inboxClient};
+  root.PLSCloudCore={rows:rows,restore:restore,diff:diff,clone:clone,projections:projections,inboxClient:inboxClient,registrationIndexKey:registrationIndexKey};
 })(typeof window!=='undefined'?window:globalThis);
